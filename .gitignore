@@ -1,6 +1,3 @@
-#Security file containing sensitive information. 
-config/settings.py
-
 #DLL files
 pycache/
 __pycache__/
