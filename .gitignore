@@ -12,3 +12,8 @@ __pycache__/
 
 #Log files
 *.log
+
+
+#environment files
+.env
+venv/

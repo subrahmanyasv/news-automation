@@ -19,10 +19,19 @@ from config.settings import MAX_ARTICLES_PER_TOPIC, TOPICS
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config.settings import (
     LLM_PROVIDER,
-    GEMINI_API_KEY, GEMINI_MODEL,
-    CLAUDE_API_KEY, CLAUDE_MODEL,
+    GEMINI_MODEL, CLAUDE_MODEL,
     GEMINI_RETRY_ALLOWED,
 )
+
+# Load secrets from .env (GEMINI_API_KEY moved to environment)
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except Exception:
+    # If python-dotenv is not installed, environment variables must be set externally
+    pass
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 logger = logging.getLogger(__name__)
 

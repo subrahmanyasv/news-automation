@@ -18,11 +18,19 @@ from datetime import datetime
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config.settings import (
-    SENDER_EMAIL,
-    RECIPIENT_EMAIL,
     EMAIL_SUBJECT,
-    GOOGLE_APP_PASSWORD,  # Swapped out OAuth tokens for App Password
 )
+
+# Load credentials from .env (moved from settings.py)
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except Exception:
+    pass
+
+SENDER_EMAIL = os.getenv("SENDER_EMAIL")
+RECIPIENT_EMAIL = os.getenv("RECIPIENT_EMAIL")
+GOOGLE_APP_PASSWORD = os.getenv("GOOGLE_APP_PASSWORD")
 
 logger = logging.getLogger(__name__)
 
