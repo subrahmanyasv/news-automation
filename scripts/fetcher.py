@@ -8,6 +8,9 @@
 # ─────────────────────────────────────────────
 
 import requests
+import asyncio
+import aiohttp
+import time
 import xml.etree.ElementTree as ET     # For parsing RSS XML
 from datetime import datetime, timezone
 from urllib.parse import quote
@@ -16,56 +19,37 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def fetcher_agent(topics: list[str]) -> list[dict]:
-    """
-    Fetches raw articles from Google News RSS for each topic.
-
-    Args:
-        topics: List of topic search strings e.g. ["AI technology", "India finance"]
-
-    Returns:
-        List of article dicts:
-        [
-            {
-                "topic":        str,   # original topic query
-                "title":        str,
-                "url":          str,
-                "source":       str,   # publisher name
-                "published_at": datetime,
-                "summary":      str,   # RSS snippet (not LLM summary yet)
-            },
-            ...
-        ]
-    """
+async def fetcher_agent(topics: list[str]) -> list[dict]:
+    logger.info(f"Fetcher Agent started. Fetching articles for {len(topics)} topics...")
     all_articles = []
 
-    for topic in topics:
-        logger.info(f"Fetching news for topic: {topic}")
-        articles = _fetch_topic(topic)
-        all_articles.extend(articles)
-        logger.info(f"  → Fetched {len(articles)} articles")
+    async with aiohttp.ClientSession() as session:
+        tasks = [_fetch_topic(session, topic) for topic in topics]
+        results = await asyncio.gather(*tasks)
+
+    for article in results:
+        all_articles.extend(article)
 
     logger.info(f"Fetcher Agent complete. Total raw articles: {len(all_articles)}")
     return all_articles
 
 
-def _fetch_topic(topic: str) -> list[dict]:
+async def _fetch_topic(session: aiohttp.ClientSession, topic: str) -> list[dict]:
     """Fetches articles for a single topic from Google News RSS."""
-
-    # Google News RSS URL — no API key needed
     encoded_topic = quote(topic)
     url = f"https://news.google.com/rss/search?q={encoded_topic}&hl=en-IN&gl=IN&ceid=IN:en"
+    headers={"User-Agent": "Mozilla/5.0 (compatible; NewsAgent/1.0)"}
 
     try:
-        response = requests.get(url, timeout=10, headers={
-            "User-Agent": "Mozilla/5.0 (compatible; NewsAgent/1.0)"
-        })
-        response.raise_for_status()
-    except requests.RequestException as e:
+        timeout = aiohttp.ClientTimeout(total = 10)
+        async with session.get(url, headers = headers, timeout = timeout) as response:
+            response.raise_for_status()
+            xml_text = await response.text()
+    except Exception as e:
         logger.error(f"Failed to fetch RSS for topic '{topic}': {e}")
-        return []   # Gracefully skip this topic if source is down
+        return []
 
-    return _parse_rss(response.text, topic)
+    return _parse_rss(xml_text, topic)
 
 
 def _parse_rss(xml_text: str, topic: str) -> list[dict]:
@@ -149,9 +133,15 @@ def _clean_html(text: str) -> str:
 # ── Local test ────────────────────────────────
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    test_topics = ["Artificial Intelligence", "India finance"]
-    articles = fetcher_agent(test_topics)
-    for a in articles[:3]:
-        print(f"\n[{a['topic']}] {a['title']}")
-        print(f"  Source: {a['source']} | Published: {a['published_at']}")
-        print(f"  URL: {a['url']}")
+
+    test_topics = [ "Artificial Intelligence", "Machine Learning",]
+
+    start = time.perf_counter()
+    articles = asyncio.run(fetcher_agent(test_topics))
+    end = time.perf_counter()
+    
+    print(f"Time taken: {end - start:.2f} seconds")
+    # for a in articles[:3]:
+    #     print(f"\n[{a['topic']}] {a['title']}")
+        # print(f"  Source: {a['source']} | Published: {a['published_at']}")
+        # print(f"  URL: {a['url']}")
