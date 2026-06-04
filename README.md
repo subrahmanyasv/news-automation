@@ -1,6 +1,6 @@
 # Personal News Digest Agent
 
-A sequential multi-agent pipeline that fetches, filters, summarizes, and delivers a personalized daily news digest to your Gmail inbox.
+A sequential multi-step script pipeline along with AI that fetches, filters, summarizes, and delivers a personalized daily news digest to your Gmail inbox.
 
 ---
 
@@ -9,15 +9,15 @@ A sequential multi-agent pipeline that fetches, filters, summarizes, and deliver
 ```
 Scheduler (cron / Cloud Scheduler)
         ↓
-  Fetcher Agent       — fetches raw articles from Google News RSS
+  Fetcher Script       — fetches raw articles from Google News RSS
         ↓
-  Filter Agent        — removes duplicates, old news, low relevance
+  Filter Script        — removes duplicates, old news, low relevance
         ↓
-  Summarizer Agent    — summarizes each article via Claude/Gemini API
+  Summarizer Script    — summarizes each article via Claude/Gemini API
         ↓
-  Composer Agent      — builds a clean HTML email digest
+  Composer Script      — builds a clean HTML email digest
         ↓
-  Delivery Agent      — sends email via Gmail API
+  Delivery Script      — sends email via Gmail API
 ```
 
 ---
@@ -26,12 +26,13 @@ Scheduler (cron / Cloud Scheduler)
 
 ```
 news_agent/
+|── scripts/
+│   ├── fetcher.py        # Script 1 — fetches raw news
+│   ├── filter.py         # Script 2 — filters and ranks articles
+│   ├── composer.py       # Script 4 — builds HTML email
+│   └── delivery.py       # Script 5 — sends via Gmail API
 ├── agents/
-│   ├── fetcher.py        # Agent 1 — fetches raw news
-│   ├── filter.py         # Agent 2 — filters and ranks articles
-│   ├── summarizer.py     # Agent 3 — summarizes via LLM
-│   ├── composer.py       # Agent 4 — builds HTML email
-│   └── delivery.py       # Agent 5 — sends via Gmail API
+│   ├── summarizer.py     # Script 3 — summarizes via LLM
 ├── templates/
 │   └── email.html        # Jinja2 email template
 ├── config/
@@ -55,18 +56,12 @@ pip install -r requirements.txt
 
 Edit `config/settings.py`:
 - Add your topics
+
+### 3. Configure environment variables
 - Add your email address
 - Add your LLM API key (Claude or Gemini)
+- Add google app password (For bypassing google OAuth)
 
-### 3. Set up Gmail API
-
-1. Go to https://console.cloud.google.com
-2. Create a new project
-3. Enable Gmail API
-4. Create OAuth 2.0 credentials (Desktop app)
-5. Download credentials JSON → save as `credentials.json` in project root
-6. First run will open browser for OAuth consent
-7. Token saved as `token.json` for subsequent runs
 
 ### 4. Run locally
 
@@ -82,31 +77,8 @@ crontab -e
 0 7 * * * cd /path/to/news_agent && python pipeline.py
 ```
 
-### 6. Deploy to Google Cloud Functions (optional)
-
-```bash
-gcloud functions deploy news_digest \
-  --runtime python312 \
-  --trigger-http \
-  --entry-point run_pipeline
-```
-
----
-
-## LLM Options
-
-| Provider | Model | Free Tier |
-|---|---|---|
-| Google Gemini | gemini-1.5-flash | 1M tokens/day free |
-| Anthropic Claude | claude-haiku | Limited free tier |
-
-Gemini recommended for zero cost. Set `LLM_PROVIDER = "gemini"` in settings.
-
----
-
 ## Extending This
 
-- Add more topics in `settings.py`
-- Add more RSS sources in `fetcher.py`
 - Add feedback loop: reply +1/-1 to stories → adjust ranking in `filter.py`
 - Add Google Sheets logging for personalization over time
+- Add agentic setup for decision making on news selection and source selection.
