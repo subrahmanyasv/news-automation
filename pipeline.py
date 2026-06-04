@@ -7,6 +7,7 @@
 # ─────────────────────────────────────────────
 
 import logging
+import asyncio
 import sys
 sys.stdout.reconfigure(encoding='utf-8')
 sys.stderr.reconfigure(encoding='utf-8')
@@ -57,7 +58,7 @@ def run_pipeline():
     try:
         # ── Agent 1: Fetch ────────────────────
         logger.info("\n[1/5] Running Fetcher Agent...")
-        raw_articles = fetcher_agent(TOPICS)
+        raw_articles =  asyncio.run(fetcher_agent(TOPICS))
 
         if not raw_articles:
             logger.warning("Fetcher returned no articles. Aborting pipeline.")
@@ -113,4 +114,4 @@ def _log_run_summary(raw, filtered, success, elapsed):
 # ── Entry point ───────────────────────────────
 
 if __name__ == "__main__":
-    run_pipeline()
+   run_pipeline()

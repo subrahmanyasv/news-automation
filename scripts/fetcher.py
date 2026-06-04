@@ -141,7 +141,7 @@ if __name__ == "__main__":
     end = time.perf_counter()
     
     print(f"Time taken: {end - start:.2f} seconds")
-    # for a in articles[:3]:
-    #     print(f"\n[{a['topic']}] {a['title']}")
+    for a in articles[:3]:
+        print(f"\n[{a['topic']}] {a['title']}")
         # print(f"  Source: {a['source']} | Published: {a['published_at']}")
         # print(f"  URL: {a['url']}")
