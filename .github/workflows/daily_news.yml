@@ -23,8 +23,7 @@ jobs:
     - name: Resolve Application Dependencies
       run: |
         python -m pip install --upgrade pip
-        # Installs base HTTP/Template tracking extensions used by scripts
-        pip install requests jinja2
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
     - name: Run Core Automation Pipeline
       env:
